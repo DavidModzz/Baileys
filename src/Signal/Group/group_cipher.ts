@@ -31,11 +31,16 @@ export class GroupCipher {
 		}
 
 		const iteration = senderKeyState.getSenderChainKey().getIteration()
-		const senderKey = this.getSenderKey(senderKeyState, iteration === 0 ? 0 : iteration + 1)
-		// [Zeus patch] sender-key-leak: pedir iteración + 1 deja la clave actual guardada como
-		// "saltada" en NUESTRO sender-key en cada envío (hasta 2000, ~450 KB por grupo, que se
-		// deserializa en cada envío: 12 ms con 50 KB). Nunca desciframos nuestros propios
-		// mensajes de grupo, así que se descartan. Las iteraciones enviadas no cambian.
+		// [Zeus patch] sender-key-skip: upstream pide `iteration === 0 ? 0 : iteration + 1` (fórmula
+		// del libsignal de WA Web, donde la cadena guarda la última clave usada). Aquí la cadena
+		// guarda la SIGUIENTE sin usar, así que +1 saltaba una clave por envío y cada receptor
+		// la guardaba como "saltada" (hasta 2000, ~350 KB por remitente y 30-50 ms por mensaje).
+		// Se cifra con la iteración actual, como libsignal-java y libsignal-go. Tras actualizar,
+		// la primera iteración (último usado + 1) no se había usado: no hay repetidas.
+		const senderKey = this.getSenderKey(senderKeyState, iteration)
+		// [Zeus patch] sender-key-leak: limpiar claves saltadas de NUESTRO sender-key (las dejaba
+		// el +1 de arriba; se conserva por los registros que ya las tienen). Nunca desciframos
+		// nuestros propios mensajes de grupo, así que se descartan.
 		;(senderKeyState as any).senderKeyStateStructure.senderMessageKeys = []
 
 		const ciphertext = await this.getCipherText(senderKey.getIv(), senderKey.getCipherKey(), paddedPlaintext)
