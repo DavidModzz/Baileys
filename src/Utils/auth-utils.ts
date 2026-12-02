@@ -26,6 +26,8 @@ interface TransactionContext {
 	cache: SignalDataSet
 	mutations: SignalDataSet
 	dbQueries: number
+	/** [Zeus patch] tx-ctx-release: true tras el commit/rollback; el contexto ya no se usa */
+	closed?: boolean
 }
 
 /**
@@ -119,6 +121,15 @@ export const addTransactionCapability = (
 	{ maxCommitRetries, delayBetweenTriesMs }: TransactionCapabilityOptions
 ): SignalKeyStoreWithTransaction => {
 	const txStorage = new AsyncLocalStorage<TransactionContext>()
+	// [Zeus patch] tx-ctx-release: los timers y promesas creados dentro de una transacción
+	// conservan su contexto de AsyncLocalStorage aunque la transacción ya terminó (p. ej. los
+	// timers de ttlAutopurge de lru-cache, de 5-15 min). Ese contexto retenía cache/mutations
+	// con todas las sesiones serializadas: ~75% de la memoria viva nueva en producción.
+	// Al terminar se vacía y se marca cerrado; un contexto cerrado se trata como "sin transacción".
+	const activeTx = () => {
+		const ctx = txStorage.getStore()
+		return ctx && !ctx.closed ? ctx : undefined
+	}
 
 	// Queues for concurrency control (keyed by signal data type - bounded set)
 	const keyQueues = new Map<string, PQueue>()
@@ -182,7 +193,7 @@ export const addTransactionCapability = (
 	 * Check if currently in a transaction
 	 */
 	function isInTransaction(): boolean {
-		return !!txStorage.getStore()
+		return !!activeTx()
 	}
 
 	/**
@@ -216,7 +227,7 @@ export const addTransactionCapability = (
 
 	return {
 		get: async (type, ids) => {
-			const ctx = txStorage.getStore()
+			const ctx = activeTx()
 
 			if (!ctx) {
 				// No transaction - direct read without exclusive lock for concurrency
@@ -251,7 +262,7 @@ export const addTransactionCapability = (
 		},
 
 		set: async data => {
-			const ctx = txStorage.getStore()
+			const ctx = activeTx()
 
 			if (!ctx) {
 				// No transaction - direct write with queue protection
@@ -301,7 +312,7 @@ export const addTransactionCapability = (
 		isInTransaction,
 
 		transaction: async (work, key) => {
-			const existing = txStorage.getStore()
+			const existing = activeTx()
 
 			// Nested transaction - reuse existing context
 			if (existing) {
@@ -335,6 +346,10 @@ export const addTransactionCapability = (
 					} catch (error) {
 						logger.error({ error }, 'transaction failed, rolling back')
 						throw error
+					} finally {
+						ctx.closed = true
+						ctx.cache = {}
+						ctx.mutations = {}
 					}
 				})
 			} finally {
