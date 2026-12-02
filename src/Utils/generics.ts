@@ -126,7 +126,8 @@ export const debouncedTimeout = (intervalMs = 1000, task?: () => void) => {
 export const delay = (ms: number) => delayCancellable(ms).delay
 
 export const delayCancellable = (ms: number) => {
-	const stack = new Error().stack
+	// [Zeus patch] lazy-stack: el Error captura la pila sin formatearla; solo se formatea si se cancela.
+	const origin = new Error()
 	let timeout: NodeJS.Timeout
 	let reject: (error: any) => void
 	const delay: Promise<void> = new Promise((resolve, _reject) => {
@@ -139,7 +140,7 @@ export const delayCancellable = (ms: number) => {
 			new Boom('Cancelled', {
 				statusCode: 500,
 				data: {
-					stack
+					stack: origin.stack
 				}
 			})
 		)
@@ -156,26 +157,26 @@ export async function promiseTimeout<T>(
 		return new Promise(promise)
 	}
 
-	const stack = new Error().stack
-	// Create a promise that rejects in <ms> milliseconds
-	const { delay, cancel } = delayCancellable(ms)
-	const p = new Promise((resolve, reject) => {
-		delay
-			.then(() =>
+	// [Zeus patch] fast-promise-timeout: se llama en cada nodo enviado. Antes formateaba
+	// dos pilas y creaba un Boom 'Cancelled' en cada envío exitoso (~4x más CPU).
+	// Mismo comportamiento: rechaza con Boom 'Timed Out' (408) y la pila de origen.
+	const origin = new Error()
+	let timeout: NodeJS.Timeout | undefined
+	return new Promise<T>((resolve, reject) => {
+		timeout = setTimeout(
+			() =>
 				reject(
 					new Boom('Timed Out', {
 						statusCode: DisconnectReason.timedOut,
 						data: {
-							stack
+							stack: origin.stack
 						}
 					})
-				)
-			)
-			.catch(err => reject(err))
-
+				),
+			ms
+		)
 		promise(resolve, reject)
-	}).finally(cancel)
-	return p as Promise<T>
+	}).finally(() => clearTimeout(timeout))
 }
 
 // inspired from whatsmeow code
