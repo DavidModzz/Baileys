@@ -3145,6 +3145,14 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			return
 		}
 
+		// [Zeus patch] Los estados de contactos (status@broadcast) solo se confirman, sin
+		// descifrarlos: el bot no los usa y descifrarlos cuesta CPU y sesiones Signal por cada
+		// estado de cada contacto en cada sesión. Grupos y canales siguen el camino normal.
+		if (isJidStatusBroadcast(from)) {
+			await sendMessageAck(node)
+			return
+		}
+
 		await handleMessage(node)
 	}
 
