@@ -42,6 +42,17 @@ interface TransactionContext {
 const LEGACY_NAMESPACE = '__legacy__'
 
 /**
+ * [Zeus patch] tx-ctx-release: los timers y promesas creados dentro de una transacción
+ * conservan su contexto de AsyncLocalStorage, y con él `cache`/`mutations` (todas las
+ * sesiones leídas o escritas). Sellar no basta: al terminar se vacían para que esa memoria
+ * se libere aunque quede algo vivo que apunte al contexto.
+ */
+const releaseTxContext = (ctx: TransactionContext) => {
+	ctx.cache = {}
+	ctx.mutations = {}
+}
+
+/**
  * Build the canonical heldLocks key. Uses the same `\0` (NUL) separator
  * as `LockManager`'s internal `refKey` so the encoding is unambiguous: a
  * namespace or id containing a space would otherwise collide
@@ -284,7 +295,9 @@ export const addTransactionCapability = (
 		get: async (type, ids) => {
 			const ctx = txStorage.getStore()
 
-			if (!ctx) {
+			// [Zeus patch] tx-ctx-release: un contexto sellado ya se vació (ver releaseTxContext);
+			// una lectura tardía va a la base en vez de volver a llenar su caché.
+			if (!ctx || ctx.sealed) {
 				// No transaction - direct read without exclusive lock for concurrency
 				return state.get(type, ids)
 			}
@@ -446,11 +459,16 @@ export const addTransactionCapability = (
 				try {
 					const result = await txStorage.run(ctx, work)
 					ctx.sealed = true
-					await commitWithRetry(ctx.mutations)
+					try {
+						await commitWithRetry(ctx.mutations)
+					} finally {
+						releaseTxContext(ctx)
+					}
 					logger.trace({ dbQueries: ctx.dbQueries }, 'transaction completed')
 					return result
 				} catch (err) {
 					ctx.sealed = true
+					releaseTxContext(ctx)
 					logger.error({ err }, 'transaction failed, rolling back')
 					throw err
 				}
@@ -491,11 +509,16 @@ export const addTransactionCapability = (
 				try {
 					const result = await txStorage.run(ctx, work)
 					ctx.sealed = true
-					await commitWithRetry(ctx.mutations)
+					try {
+						await commitWithRetry(ctx.mutations)
+					} finally {
+						releaseTxContext(ctx)
+					}
 					logger.trace({ dbQueries: ctx.dbQueries }, 'transactWith completed')
 					return result
 				} catch (err) {
 					ctx.sealed = true
+					releaseTxContext(ctx)
 					logger.error({ err }, 'transactWith failed, rolling back')
 					throw err
 				}
