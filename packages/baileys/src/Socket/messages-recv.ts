@@ -683,6 +683,19 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 					await handleScheduledMessagePost(data)
 					break
 
+				case 'LidChangeNotification': {
+					// [Zeus patch] WhatsApp rotó el LID de un contacto (xwa2_notify_lid_change).
+					// Emitimos un evento propio para migrar claves sin tocar el hot path.
+					const lidPayload = (data as any)?.xwa2_notify_lid_change
+					const oldLid: string | undefined = lidPayload?.old
+					const newLid: string | undefined = lidPayload?.new
+					if (oldLid && newLid && oldLid !== newLid) {
+						ev.emit('lid-change', { oldLid, newLid })
+					}
+
+					break
+				}
+
 				// newsletter ops still use the legacy <mex> child structure
 				case 'NotificationNewsletterUpdate':
 				case 'NotificationLinkedProfilesUpdates':
