@@ -341,7 +341,7 @@ export const makeMessagesSocket = (
 		maxMsgRetryCount
 	} = config
 	/** the last recipients of each chat, so messages to the same people share one set */
-	const lastRecipients = new LRUCache<string, Set<string>>({ max: 256 })
+	const lastRecipients = new LRUCache<string, Set<string>>({ maxSize: 256, sizeCalculation: () => 1 })
 	const sock = makeNewsletterSocket(config)
 	const {
 		ev,

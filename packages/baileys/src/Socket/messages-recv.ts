@@ -171,9 +171,9 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	const { logger, retryRequestDelayMs, maxMsgRetryCount, getMessage, shouldIgnoreJid, enableAutoSessionRecreation } =
 		config
 	const pendingMessageAcks = new Map<string, PendingNewsletterAck>()
-	const newsletterServerIds = new LRUCache<string, string>({ max: 1024 })
+	const newsletterServerIds = new LRUCache<string, string>({ maxSize: 1024, sizeCalculation: () => 1 })
 	/** Normalized recipient user JIDs per sent group/status/reaction message, used to authorize retry receipts. */
-	const sentMessageRecipients = new LRUCache<string, Set<string>>({ max: 1024 })
+	const sentMessageRecipients = new LRUCache<string, Set<string>>({ maxSize: 1024, sizeCalculation: () => 1 })
 	const sock = makeMessagesSocket(config, pendingMessageAcks, newsletterServerIds, sentMessageRecipients)
 	const {
 		userDevicesCache,
@@ -212,7 +212,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	} = sock
 
 	/** bundles being imported or imported by this socket, so a redelivered bundle is not imported twice automatically */
-	const importedGroupHistoryBundles = new LRUCache<string, symbol>({ max: 256 })
+	const importedGroupHistoryBundles = new LRUCache<string, symbol>({ maxSize: 256, sizeCalculation: () => 1 })
 
 	/**
 	 * Downloads a received MessageHistoryBundle, decodes it and emits its messages with

@@ -72,23 +72,29 @@ const MAC_ERROR_CODES = new Set([RetryReason.SignalErrorInvalidMessage, RetryRea
 export class MessageRetryManager {
 	private recentMessagesMap: LRUCache<string, RecentMessage>
 	private messageKeyIndex = new Map<string, string>()
+	// ZEUS: maxSize + sizeCalculation en vez de max en todas estas cachés: con max, lru-cache
+	// reserva sus arrays internos completos al crearse (~440 KB por caché de 10k, ~1 MB por
+	// socket aunque estén vacías). El límite de entradas y el orden LRU son los mismos.
 	private sessionRecreateHistory = new LRUCache<string, number>({
 		// M12: bound the cache. Without a max, a server that targets us with a
 		// stream of unique-jid identity changes could grow this map without
 		// bound. 10k entries × ~32 bytes per jid + timestamp = ~320 KB ceiling.
-		max: 10_000,
+		maxSize: 10_000,
+		sizeCalculation: () => 1,
 		ttl: RECREATE_SESSION_TIMEOUT * 2,
 		ttlAutopurge: true
 	})
 	private retryCounters = new LRUCache<string, number>({
 		// M12: bound the cache (see sessionRecreateHistory above).
-		max: 10_000,
+		maxSize: 10_000,
+		sizeCalculation: () => 1,
 		ttl: 15 * 60 * 1000,
 		ttlAutopurge: true,
 		updateAgeOnGet: true
 	}) // 15 minutes TTL
 	private baseKeys = new LRUCache<string, Uint8Array>({
-		max: 1024,
+		maxSize: 1024,
+		sizeCalculation: () => 1,
 		ttl: 15 * 60 * 1000,
 		ttlAutopurge: true
 	})
@@ -97,7 +103,8 @@ export class MessageRetryManager {
 	 * carry `is_group_status` after the cached payload is evicted.
 	 */
 	private groupStatusIds = new LRUCache<string, true>({
-		max: 1024,
+		maxSize: 1024,
+		sizeCalculation: () => 1,
 		ttl: 15 * 60 * 1000,
 		ttlAutopurge: true
 	})
@@ -131,7 +138,8 @@ export class MessageRetryManager {
 
 		const ttl = ttlMs !== undefined && Number.isFinite(ttlMs) && ttlMs > 0 ? Math.ceil(ttlMs) : undefined
 		this.recentMessagesMap = new LRUCache<string, RecentMessage>({
-			max,
+			maxSize: max,
+			sizeCalculation: () => 1,
 			...(ttl ? { ttl, ttlAutopurge: true } : {}),
 			dispose: (_value: RecentMessage, key: string) => {
 				const separatorIndex = key.lastIndexOf(MESSAGE_KEY_SEPARATOR)
