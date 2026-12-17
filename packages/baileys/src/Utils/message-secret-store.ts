@@ -105,7 +105,7 @@ export const getMessageSecretKeyId = (key: WAMessageKey, meId: string | undefine
  * secrets until the device is removed.
  */
 export class MessageSecretStore {
-	private readonly recent = new LRUCache<string, MessageSecretRecord>({ max: RECENT_SECRETS_SIZE })
+	private readonly recent = new LRUCache<string, MessageSecretRecord>({ maxSize: RECENT_SECRETS_SIZE, sizeCalculation: () => 1 })
 	private pending = new Map<string, MessageSecretRecord>()
 	/** records taken from `pending` by the running flush, readable until their write is done */
 	private inFlight = new Map<string, MessageSecretRecord>()
