@@ -20,6 +20,18 @@ import type { ILogger } from './logger'
 import { getMessageSecret, type MessageAddonParent, toMessageSecretBytes } from './message-addon'
 import { getContentType, normalizeMessageContent } from './messages'
 
+/**
+ * ZEUS: copy of a secret in memory of its own. Buffer.from() takes small copies from
+ * Node's shared 8 KB pool, so each secret kept in `recent` pinned a whole 8 KB block:
+ * hundreds of MB with ~250 sessions.
+ */
+const ownBytes = <T>(b: T): T => {
+	if (!(b instanceof Uint8Array)) return b
+	const o = Buffer.allocUnsafeSlow(b.length)
+	o.set(b)
+	return o as T
+}
+
 /** Records written to the key store in one `set` call */
 const WRITE_CHUNK_SIZE = 500
 
@@ -149,7 +161,7 @@ export class MessageSecretStore {
 
 			const existing = this.recent.get(id) ?? this.pending.get(id) ?? this.inFlight.get(id)
 			const sameSecret = !!existing && Buffer.from(existing.secret).equals(secret)
-			const record: MessageSecretRecord = { secret: Buffer.from(secret) }
+			const record: MessageSecretRecord = { secret: ownBytes(secret) }
 			// a later pass of the same message may add the send time or expiry the first one lacked
 			const ts = timestampS || (sameSecret ? existing.timestampS : undefined)
 			if (ts) record.timestampS = ts
@@ -189,8 +201,8 @@ export class MessageSecretStore {
 				// a record stored meanwhile wins; after a delete during the read, the read may be stale
 				record = this.recent.get(id) ?? this.pending.get(id)
 				if (!record && deletes === this.deletes && stored) {
-					record = stored
-					this.recent.set(id, stored)
+					record = { ...stored, secret: ownBytes(stored.secret) }
+					this.recent.set(id, record)
 				}
 
 				if (!record) return undefined
