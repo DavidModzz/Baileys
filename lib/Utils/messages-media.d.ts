@@ -97,9 +97,11 @@ type EncryptedStreamOptions = {
     saveOriginalFileIfRequired?: boolean;
     logger?: ILogger;
     opts?: RequestInit;
+    /** encrypt with this key instead of a new random one, e.g. for a thumbnail that shares its message's key */
+    mediaKey?: Buffer<ArrayBuffer>;
 };
-export declare const encryptedStream: (media: WAMediaUpload, mediaType: MediaType, { logger, saveOriginalFileIfRequired, opts }?: EncryptedStreamOptions) => Promise<{
-    mediaKey: NonSharedBuffer;
+export declare const encryptedStream: (media: WAMediaUpload, mediaType: MediaType, { logger, saveOriginalFileIfRequired, opts, mediaKey: givenMediaKey }?: EncryptedStreamOptions) => Promise<{
+    mediaKey: Buffer<ArrayBuffer>;
     originalFilePath: string | undefined;
     encFilePath: string;
     mac: Buffer<ArrayBuffer>;

@@ -1,6 +1,7 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
 import type { BotListInfo, BusinessAgent, CacheStore, ChatModification, MessageUpsertType, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
+import type { ResolvedUsername, UsernameAvailability, UsernameInfo, UsernameUpdate } from '../Types/index.js';
 import type { QuickReplyAction } from '../Types/Bussines.js';
 import type { LabelActionBody } from '../Types/Label.js';
 import { MessageSecretStore } from '../Utils/message-secret-store.js';
@@ -45,6 +46,21 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     removeProfilePicture: (jid: string) => Promise<void>;
     updateProfileStatus: (status: string) => Promise<void>;
     updateProfileName: (name: string) => Promise<void>;
+    getUsername: () => Promise<UsernameInfo>;
+    setUsername: (username: string) => Promise<void>;
+    removeUsername: () => Promise<void>;
+    checkUsernameAvailability: (username: string) => Promise<UsernameAvailability>;
+    setUsernameKey: (key: string) => Promise<void>;
+    removeUsernameKey: () => Promise<void>;
+    resolveUsername: (username: string, { key }?: {
+        key?: string;
+    }) => Promise<ResolvedUsername>;
+    fetchUsernames: (...jids: string[]) => Promise<{
+        id: string;
+        username: string | null;
+    }[]>;
+    learnUsernames: (updates: UsernameUpdate[]) => void;
+    applySyncedOwnUsername: (username: string | null) => Promise<void>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: WAPrivacyCallValue) => Promise<void>;

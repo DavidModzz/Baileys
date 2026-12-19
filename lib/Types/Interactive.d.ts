@@ -119,7 +119,7 @@ export type InteractiveMessageOptions = {
     carousel?: InteractiveCarouselOptions;
 };
 /**
- * Header of a `buttonsMessage` or `templateMessage`: a title or one media item.
+ * Header of `replyButtons` or a `templateMessage`: a title or one media item.
  * `subtitle` and `jpegThumbnail` are not used.
  */
 export type ButtonsHeader = Omit<InteractiveHeader, 'subtitle' | 'jpegThumbnail'>;
@@ -147,7 +147,7 @@ export type ListOptions = {
     title?: string;
     footer?: string;
 };
-/** A reply button of a `buttonsMessage`. The proto shape is accepted too. */
+/** A reply button of `replyButtons`, sent as a native flow quick reply. The proto shape is accepted too. */
 export type ReplyButton = {
     id: string;
     text: string;
@@ -196,7 +196,7 @@ type InteractiveResponseBase = {
 };
 /** A reply to buttons, a list, a template or a native flow, normalised by `getInteractiveResponse` */
 export type InteractiveResponse = InteractiveResponseBase & ({
-    /** Reply to a `buttonsMessage` */
+    /** Reply to a `buttonsMessage` sent by another client */
     type: 'buttons';
     id: string;
     text: string;

@@ -1,7 +1,39 @@
 import type BetterSqlite3Module from 'better-sqlite3';
 import type { AuthenticationState } from '../Types/index.js';
 /** A live `better-sqlite3` database handle (the instance type, not the constructor). */
-type Database = BetterSqlite3Module.Database;
+type BetterSqliteDatabase = BetterSqlite3Module.Database;
+/** The constructor exposed by `better-sqlite3`'s `export =` default. */
+type BetterSqliteConstructor = typeof BetterSqlite3Module;
+/** The SQLite drivers `useSqliteAuthState` can run on. */
+export type SqliteAuthStateDriver = 'better-sqlite3' | 'node:sqlite';
+/**
+ * The parts of a `node:sqlite` `DatabaseSync` handle this adapter uses.
+ * Declared here because the package's `@types/node` baseline (Node 20)
+ * has no `node:sqlite` types; a real `DatabaseSync` fits this shape.
+ */
+export interface NodeSqliteDatabase {
+    /** whether a transaction is open; present from Node 22.16 */
+    readonly isTransaction?: boolean;
+    exec(sql: string): void;
+    prepare(sql: string): NodeSqliteStatement;
+    close(): void;
+}
+interface NodeSqliteStatement {
+    get(...params: unknown[]): unknown;
+    run(...params: unknown[]): unknown;
+    iterate(...params: unknown[]): Iterator<unknown>;
+}
+type NodeSqliteConstructor = new (path: string) => NodeSqliteDatabase;
+/**
+ * Module loaders, kept in one object so the fallback order can be tested
+ * without uninstalling packages.
+ *
+ * @internal
+ */
+export declare const sqliteDriverLoaders: {
+    'better-sqlite3': () => Promise<BetterSqliteConstructor>;
+    'node:sqlite': () => Promise<NodeSqliteConstructor>;
+};
 type SqliteAuthStateOptions = {
     /**
      * Filesystem path to the SQLite database file. The file will be created if
@@ -10,11 +42,17 @@ type SqliteAuthStateOptions = {
      */
     dbPath: string;
     /**
-     * If supplied, overrides the default `better-sqlite3` import — primarily
-     * for tests / advanced consumers that want to inject a pre-opened
-     * `Database` handle.
+     * Which SQLite driver opens `dbPath`. When omitted, `better-sqlite3` is
+     * used if it can be imported, otherwise Node's built-in `node:sqlite`.
+     * Both drivers read and write the same file format and schema.
      */
-    database?: Database;
+    driver?: SqliteAuthStateDriver;
+    /**
+     * A pre-opened handle to use instead of opening `dbPath`: either a
+     * `better-sqlite3` `Database` or a `node:sqlite` `DatabaseSync`. The
+     * driver is detected from the handle, and `close()` still closes it.
+     */
+    database?: BetterSqliteDatabase | NodeSqliteDatabase;
 };
 /**
  * SQLite-backed authentication state for Baileys.

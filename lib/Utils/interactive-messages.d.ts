@@ -16,14 +16,25 @@ export type InteractiveMediaPreparer = (media: {
 export declare const buildNativeFlowButton: (button: NativeFlowButton) => proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton;
 /** Builds an `interactiveMessage` the way WA Web expects to render it */
 export declare const buildInteractiveMessage: (options: InteractiveMessageOptions, prepareMedia: InteractiveMediaPreparer, logger?: ILogger) => Promise<proto.Message.IInteractiveMessage>;
-/** Builds a `buttonsMessage` with reply buttons */
+/**
+ * Reply buttons as an interactive message with native flow quick replies, the one form every
+ * client renders. Baileys never sends a `buttonsMessage`: WA Web drops it and the phone apps
+ * do not render it.
+ */
+export declare const replyButtonsToInteractive: (options: ReplyButtonsOptions) => InteractiveMessageOptions;
+/**
+ * @deprecated Baileys no longer builds a `buttonsMessage`: WA Web drops it and the phone apps do not render it.
+ * Always throws. Send `replyButtons`, which goes out as native flow quick replies ({@link replyButtonsToInteractive}).
+ */
 export declare const buildButtonsMessage: (options: ReplyButtonsOptions, prepareMedia: InteractiveMediaPreparer) => Promise<proto.Message.IButtonsMessage>;
+/**
+ * @deprecated Baileys no longer builds a `buttonsMessage`. Always throws. Send `replyButtons` instead.
+ */
+export declare const buildReplyButtons: (buttons: ReplyButton[]) => proto.Message.ButtonsMessage.IButton[];
 /** Builds a `templateMessage` with a hydrated four-row template */
 export declare const buildTemplateMessage: (options: TemplateOptions, prepareMedia: InteractiveMediaPreparer) => Promise<proto.Message.ITemplateMessage>;
 /** Builds a single-select `listMessage` */
 export declare const buildListMessage: (options: ListOptions) => proto.Message.IListMessage;
-/** Builds `buttonsMessage.buttons` from reply buttons */
-export declare const buildReplyButtons: (buttons: ReplyButton[]) => proto.Message.ButtonsMessage.IButton[];
 /** Builds `hydratedButtons` from template buttons */
 export declare const buildTemplateButtons: (buttons: TemplateButton[]) => proto.IHydratedTemplateButton[];
 /** Builds `listMessage.sections` from list sections */
@@ -31,17 +42,22 @@ export declare const buildListSections: (sections: ListSection[]) => proto.Messa
 /** Builds an `interactiveResponseMessage` answering a native flow */
 export declare const buildNativeFlowResponse: (options: NativeFlowResponseOptions) => proto.Message.IInteractiveResponseMessage;
 /**
- * Native flow name WA Web derives from a message (WAWebE2EProtoUtils.getBizNativeFlowName):
- * the flow of the first native flow button, or `mixed` for an interactive message without buttons.
- * Buttons WA Web does not know (such as `single_select`) map to `mixed`, which receivers accept
- * for any button.
+ * Native flow name for the `<biz>` node: always `mixed` for an interactive message. WA Web accepts
+ * `mixed` for any button set (WAWebE2EProtoUtils.isValidNativeFlowName) and still validates each flow
+ * from the buttons themselves.
  */
 export declare const getNativeFlowName: (content: WAMessageContent | null | undefined) => string | undefined;
 /**
- * The `<biz>` child WhatsApp requires on an outgoing buttons, list or interactive message.
- * Receivers drop a list or buttons message without it, and ignore native flow buttons whose
- * flow name does not match it. Legacy buttons and lists are sent as from a hosted business,
- * the only form the phone apps render. Returns `undefined` for every other message.
+ * The `<biz>` node WhatsApp requires next to an outgoing buttons, list or interactive message,
+ * decided in one place for every send path. Each type gets the node WA Web reads on receive
+ * (WAWebHandleMsgParser, WAWebHandleMsgValidate):
+ *
+ * - interactive message: `<biz><interactive type="native_flow" v="1"><native_flow name="…"/></interactive></biz>`,
+ *   named by {@link getNativeFlowName}.
+ * - list: `<biz><list type="single_select|product_list" v="2"/></biz>`. Receivers drop a list without it.
+ *
+ * Returns `undefined` for every other message, templates included: they render only with an `<hsm>`
+ * node the server adds for Business API senders.
  */
 export declare const getBizNodeForMessage: (message: WAMessageContent | null | undefined) => BinaryNode | undefined;
 /**

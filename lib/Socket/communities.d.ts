@@ -86,6 +86,8 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     devicesMutex: {
         mutex<T>(code: () => Promise<T> | T): Promise<T>;
     };
+    scheduledMessageCache: import("../index.js").CacheStore;
+    unscheduleMessage: (jid: string, key: WAMessageKey) => Promise<void>;
     issuePrivacyTokens: (jids: string[], timestamp?: number) => Promise<any>;
     assertSessions: (jids: string[], force?: boolean) => Promise<boolean>;
     relayMessage: (jid: string, message: proto.IMessage, options: import("../index.js").MessageRelayOptions) => Promise<string>;
@@ -211,6 +213,21 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     removeProfilePicture: (jid: string) => Promise<void>;
     updateProfileStatus: (status: string) => Promise<void>;
     updateProfileName: (name: string) => Promise<void>;
+    getUsername: () => Promise<import("../index.js").UsernameInfo>;
+    setUsername: (username: string) => Promise<void>;
+    removeUsername: () => Promise<void>;
+    checkUsernameAvailability: (username: string) => Promise<import("../index.js").UsernameAvailability>;
+    setUsernameKey: (key: string) => Promise<void>;
+    removeUsernameKey: () => Promise<void>;
+    resolveUsername: (username: string, { key }?: {
+        key?: string;
+    }) => Promise<import("../index.js").ResolvedUsername>;
+    fetchUsernames: (...jids: string[]) => Promise<{
+        id: string;
+        username: string | null;
+    }[]>;
+    learnUsernames: (updates: import("../index.js").UsernameUpdate[]) => void;
+    applySyncedOwnUsername: (username: string | null) => Promise<void>;
     updateBlockStatus: (jid: string, action: "block" | "unblock") => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: boolean) => Promise<void>;
     updateCallPrivacy: (value: import("../index.js").WAPrivacyCallValue) => Promise<void>;
@@ -234,7 +251,7 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     getAssignedChats: (agent: string | import("../index.js").BusinessAgent) => Promise<string[]>;
     assignChat: (jid: string, agent: string | import("../index.js").BusinessAgent) => Promise<void>;
     unassignChat: (jid: string) => Promise<void>;
-    addLabel: (jid: string, labels: import("../Types/Label.js").LabelActionBody) => Promise<void>;
+    addLabel: (jid: string, labels: import("../index.js").LabelActionBody) => Promise<void>;
     addChatLabel: (jid: string, labelId: string) => Promise<void>;
     removeChatLabel: (jid: string, labelId: string) => Promise<void>;
     addMessageLabel: (jid: string, messageId: string, labelId: string) => Promise<void>;
