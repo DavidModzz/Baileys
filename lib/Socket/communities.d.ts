@@ -82,7 +82,7 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     requestPlaceholderResend: (messageKey: WAMessageKey, msgData?: Partial<import("../index.js").WAMessage>) => Promise<string | undefined>;
     importGroupHistoryBundle: (message: import("../index.js").WAMessage) => Promise<import("../index.js").WAMessage[]>;
     messageRetryManager: import("../index.js").MessageRetryManager | null;
-    userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | import("@cacheable/node-cache").NodeCache<import("../index.js").JidWithDevice[]>;
+    userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | import("@cacheable/node-cache").NodeCache<import("../index.js").FullJid[]>;
     devicesMutex: {
         mutex<T>(code: () => Promise<T> | T): Promise<T>;
     };
@@ -93,6 +93,7 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     relayMessage: (jid: string, message: proto.IMessage, options: import("../index.js").MessageRelayOptions) => Promise<string>;
     sendGroupHistory: (groupJid: string, receivers: string[], messages: import("../index.js").WAMessage[], options?: import("../index.js").SendGroupHistoryOptions) => Promise<import("../index.js").SendGroupHistoryResult>;
     resetGroupSenderKeyMemory: (jid: string) => Promise<void>;
+    forgetGroupSenderKey: (groupJid: string, deviceJid: string) => Promise<void>;
     sendReceipt: (jid: string, participant: string | undefined, messageIds: string[], type: import("../index.js").MessageReceiptType, receiptClass?: "status") => Promise<void>;
     sendReceipts: (keys: WAMessageKey[], type: import("../index.js").MessageReceiptType) => Promise<void>;
     readMessages: (keys: WAMessageKey[]) => Promise<void>;
@@ -109,7 +110,7 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
         [_: string]: string;
     }>;
     sendPeerDataOperationMessage: (pdoMessage: proto.Message.IPeerDataOperationRequestMessage) => Promise<string>;
-    createParticipantNodes: (recipientJids: string[], message: proto.IMessage, extraAttrs?: BinaryNode["attrs"], dsmMessage?: proto.IMessage, optional?: boolean) => Promise<{
+    createParticipantNodes: (recipientJids: string[], message: proto.IMessage, extraAttrs?: BinaryNode["attrs"], dsmMessage?: proto.IMessage, optional?: boolean, patchInteractive?: boolean) => Promise<{
         nodes: BinaryNode[];
         shouldIncludeDeviceIdentity: boolean;
         failures?: undefined;
@@ -177,6 +178,9 @@ export declare const makeCommunitiesSocket: (config: SocketConfig) => {
     groupToggleEphemeral: (jid: string, ephemeralExpiration: number) => Promise<void>;
     groupSettingUpdate: (jid: string, setting: "announcement" | "not_announcement" | "locked" | "unlocked") => Promise<void>;
     groupMemberAddMode: (jid: string, mode: "admin_add" | "all_member_add") => Promise<void>;
+    groupAllowAdminReports: (jid: string, allow: boolean) => Promise<void>;
+    groupFetchAdminReports: (jid: string) => Promise<import("../index.js").GroupAdminReport[]>;
+    groupReportMessageToAdmins: (jid: string, messageId: string) => Promise<void>;
     groupMemberShareHistoryMode: (jid: string, mode: "admin_share" | "all_member_share") => Promise<void>;
     groupJoinApprovalMode: (jid: string, mode: "on" | "off") => Promise<void>;
     groupFetchAllParticipating: () => Promise<{

@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import type { PollAddOptionMessage, WAMessage } from '../Types/index.js';
+import type { PollAddOptionMessage, WAMessage, WAMessageKey } from '../Types/index.js';
 import type { BinaryNode } from '../WABinary/index.js';
 import { type MediaDownloadOptions } from './messages-media.js';
 /** mimetype of the encrypted bundle (WAWebMessageHistoryValidation) */
@@ -48,6 +48,18 @@ export type GroupHistory = {
     themeMessage?: proto.IWebMessageInfo;
 };
 export declare const encodePollAddOptionMessage: ({ pollCreationMessageKey, addOption, metadata }: PollAddOptionMessage) => Buffer<ArrayBuffer>;
+/**
+ * Build the encrypted add-option addon for an existing poll. The plaintext is a
+ * `Message` carrying `pollAddOptionMessage` (field 121),
+ * encrypted under the poll's message secret like WA Web `WAWebAddonEncryption`.
+ */
+export declare const buildPollAddOptionMessage: (key: WAMessageKey, optionName: string, messageSecret: Uint8Array, originalSender: string, addonSender: string) => proto.IMessage;
+/**
+ * The `<meta>` node an add-option stanza carries next to its `<enc>` children.
+ * Derived from the message itself so a transport retry resending the stored
+ * message is marked the same way as the first send.
+ */
+export declare const getPollAddOptionMetaNode: (message: proto.IMessage | null | undefined) => BinaryNode | undefined;
 export declare const decodePollAddOptionMessage: (bytes: Uint8Array) => PollAddOptionMessage;
 /** encodes a `GroupHistory` message (before compression) */
 export declare const encodeGroupHistory: (history: GroupHistory) => Uint8Array;

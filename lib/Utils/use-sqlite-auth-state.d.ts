@@ -5,7 +5,7 @@ type BetterSqliteDatabase = BetterSqlite3Module.Database;
 /** The constructor exposed by `better-sqlite3`'s `export =` default. */
 type BetterSqliteConstructor = typeof BetterSqlite3Module;
 /** The SQLite drivers `useSqliteAuthState` can run on. */
-export type SqliteAuthStateDriver = 'better-sqlite3' | 'node:sqlite';
+export type SqliteAuthStateDriver = 'better-sqlite3' | 'node:sqlite' | 'bun:sqlite';
 /**
  * The parts of a `node:sqlite` `DatabaseSync` handle this adapter uses.
  * Declared here because the package's `@types/node` baseline (Node 20)
@@ -25,6 +25,29 @@ interface NodeSqliteStatement {
 }
 type NodeSqliteConstructor = new (path: string) => NodeSqliteDatabase;
 /**
+ * The parts of a `bun:sqlite` `Database` handle this adapter uses. Declared
+ * here so the package needs no Bun types; a real Bun `Database` fits this
+ * shape. Bun reports an open transaction as `inTransaction` where
+ * `node:sqlite` uses `isTransaction`.
+ */
+export interface BunSqliteDatabase {
+    readonly inTransaction: boolean;
+    exec(sql: string): void;
+    prepare(sql: string): NodeSqliteStatement;
+    /**
+     * Bun names this parameter `throwOnError` ("throw if in use"). Passing
+     * `true` also finalizes retained prepared statements and releases the
+     * file in current Bun, but that release is observed behaviour, not what
+     * Bun's docs promise — do not "simplify" callers back to a plain
+     * `close()`, which leaves retained statements and the native
+     * connection alive.
+     */
+    close(throwOnError?: boolean): void;
+}
+type BunSqliteConstructor = new (path: string) => BunSqliteDatabase;
+/** A pre-opened handle from any supported driver. */
+type SqliteDatabaseHandle = BetterSqliteDatabase | NodeSqliteDatabase | BunSqliteDatabase;
+/**
  * Module loaders, kept in one object so the fallback order can be tested
  * without uninstalling packages.
  *
@@ -33,6 +56,7 @@ type NodeSqliteConstructor = new (path: string) => NodeSqliteDatabase;
 export declare const sqliteDriverLoaders: {
     'better-sqlite3': () => Promise<BetterSqliteConstructor>;
     'node:sqlite': () => Promise<NodeSqliteConstructor>;
+    'bun:sqlite': () => Promise<BunSqliteConstructor>;
 };
 type SqliteAuthStateOptions = {
     /**
@@ -42,17 +66,19 @@ type SqliteAuthStateOptions = {
      */
     dbPath: string;
     /**
-     * Which SQLite driver opens `dbPath`. When omitted, `better-sqlite3` is
-     * used if it can be imported, otherwise Node's built-in `node:sqlite`.
-     * Both drivers read and write the same file format and schema.
+     * Which SQLite driver opens `dbPath`. When omitted, Bun uses its built-in
+     * `bun:sqlite`; elsewhere `better-sqlite3` is used if it can be imported,
+     * otherwise `node:sqlite`. Every driver reads and writes the same file
+     * format and schema.
      */
     driver?: SqliteAuthStateDriver;
     /**
-     * A pre-opened handle to use instead of opening `dbPath`: either a
-     * `better-sqlite3` `Database` or a `node:sqlite` `DatabaseSync`. The
-     * driver is detected from the handle, and `close()` still closes it.
+     * A pre-opened handle to use instead of opening `dbPath`: a
+     * `better-sqlite3` `Database`, a `node:sqlite` `DatabaseSync`, or a
+     * `bun:sqlite` `Database`. The driver is detected from the handle, and
+     * `close()` still closes it.
      */
-    database?: BetterSqliteDatabase | NodeSqliteDatabase;
+    database?: SqliteDatabaseHandle;
 };
 /**
  * SQLite-backed authentication state for Baileys.

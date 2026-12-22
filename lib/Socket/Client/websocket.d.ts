@@ -2,6 +2,7 @@ import WebSocket from 'ws';
 import { AbstractSocketClient } from './types.js';
 export declare class WebSocketClient extends AbstractSocketClient {
     protected socket: WebSocket | null;
+    constructor(...args: ConstructorParameters<typeof AbstractSocketClient>);
     get isOpen(): boolean;
     get isClosed(): boolean;
     get isClosing(): boolean;

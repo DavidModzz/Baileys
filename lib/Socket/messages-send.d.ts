@@ -4,7 +4,7 @@ import type { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
 import type { AnyMessageContent, CacheStore, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SendGroupHistoryOptions, SendGroupHistoryResult, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
 import { type MediaDownloadOptions, MessageRetryManager } from '../Utils/index.js';
-import { type BinaryNode, type JidWithDevice } from '../WABinary/index.js';
+import { type BinaryNode, type FullJid, type JidWithDevice } from '../WABinary/index.js';
 import { USyncQuery } from '../WAUSync/index.js';
 export type PendingNewsletterAck = {
     mutation: boolean;
@@ -19,7 +19,7 @@ export type PendingNewsletterAck = {
 export declare const newsletterAckKey: (jid: string, id: string) => string;
 export declare const messageAckKey: (jid: string, id: string) => string;
 export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>) => {
-    userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | NodeCache<JidWithDevice[]>;
+    userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | NodeCache<FullJid[]>;
     devicesMutex: {
         mutex<T>(code: () => Promise<T> | T): Promise<T>;
     };
@@ -30,6 +30,7 @@ export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAc
     relayMessage: (jid: string, message: proto.IMessage, options: MessageRelayOptions) => Promise<string>;
     sendGroupHistory: (groupJid: string, receivers: string[], messages: WAMessage[], options?: SendGroupHistoryOptions) => Promise<SendGroupHistoryResult>;
     resetGroupSenderKeyMemory: (jid: string) => Promise<void>;
+    forgetGroupSenderKey: (groupJid: string, deviceJid: string) => Promise<void>;
     sendReceipt: (jid: string, participant: string | undefined, messageIds: string[], type: MessageReceiptType, receiptClass?: "status") => Promise<void>;
     sendReceipts: (keys: WAMessageKey[], type: MessageReceiptType) => Promise<void>;
     readMessages: (keys: WAMessageKey[]) => Promise<void>;
@@ -57,7 +58,7 @@ export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAc
         [_: string]: string;
     }>;
     sendPeerDataOperationMessage: (pdoMessage: proto.Message.IPeerDataOperationRequestMessage) => Promise<string>;
-    createParticipantNodes: (recipientJids: string[], message: proto.IMessage, extraAttrs?: BinaryNode["attrs"], dsmMessage?: proto.IMessage, optional?: boolean) => Promise<{
+    createParticipantNodes: (recipientJids: string[], message: proto.IMessage, extraAttrs?: BinaryNode["attrs"], dsmMessage?: proto.IMessage, optional?: boolean, patchInteractive?: boolean) => Promise<{
         nodes: BinaryNode[];
         shouldIncludeDeviceIdentity: boolean;
         failures?: undefined;
@@ -126,6 +127,9 @@ export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAc
     groupToggleEphemeral: (jid: string, ephemeralExpiration: number) => Promise<void>;
     groupSettingUpdate: (jid: string, setting: "announcement" | "not_announcement" | "locked" | "unlocked") => Promise<void>;
     groupMemberAddMode: (jid: string, mode: "admin_add" | "all_member_add") => Promise<void>;
+    groupAllowAdminReports: (jid: string, allow: boolean) => Promise<void>;
+    groupFetchAdminReports: (jid: string) => Promise<import("../index.js").GroupAdminReport[]>;
+    groupReportMessageToAdmins: (jid: string, messageId: string) => Promise<void>;
     groupMemberShareHistoryMode: (jid: string, mode: "admin_share" | "all_member_share") => Promise<void>;
     groupJoinApprovalMode: (jid: string, mode: "on" | "off") => Promise<void>;
     groupFetchAllParticipating: () => Promise<{

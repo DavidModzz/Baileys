@@ -38,8 +38,10 @@ export declare const generateProfilePicture: (mediaUpload: WAMediaUpload, dimens
 }>;
 /** gets the SHA256 of the given media message */
 export declare const mediaMessageSHA256B64: (message: WAMessageContent) => string | null | undefined;
+/** the mimetype of an audio file from its headers, or undefined if it isn't one WhatsApp takes as audio */
+export declare const getAudioMimetype: (filePath: string) => Promise<string | undefined>;
 /**
- * Reads the duration in seconds of an Ogg (Opus, Vorbis, FLAC), MP4/M4A, MP3, AAC (ADTS), WAV, AMR or FLAC file
+ * Reads the duration in seconds of an Ogg (Opus, Vorbis, FLAC, Speex), MP4/M4A, MP3, AAC (ADTS), WAV, AMR or FLAC file
  * from its headers, without decoding it. A file path is read in place, only the parts that are needed;
  * a stream is buffered, and if it runs past 64 MiB it is not read further and the result is undefined.
  * Returns undefined for other formats & files whose duration can't be read.
@@ -108,6 +110,7 @@ export declare const encryptedStream: (media: WAMediaUpload, mediaType: MediaTyp
     fileEncSha256: NonSharedBuffer;
     fileSha256: NonSharedBuffer;
     fileLength: number;
+    streamingSidecar: Buffer<ArrayBuffer> | undefined;
 }>;
 export declare const DEF_MEDIA_HOST = "mmg.whatsapp.net";
 export type MediaDownloadOptions = {

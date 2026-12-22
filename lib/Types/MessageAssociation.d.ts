@@ -40,7 +40,7 @@ export declare const messageAssociationTypes: {
     STATUS_REACTION: proto.MessageAssociation.AssociationType;
     /** An HEVC-encoded copy of a video. WhatsApp Web receives this type only. */
     HEVC_VIDEO_DUAL_UPLOAD: proto.MessageAssociation.AssociationType;
-    /** A new option for an existing poll. WhatsApp Web receives this type only. */
+    /** A new option for an existing poll. WhatsApp Web receives this type only; Baileys sends it with addPollOption. */
     POLL_ADD_OPTION: number;
     /** An AV1-encoded copy of a video. WhatsApp Web receives this type only. */
     AV1_VIDEO_DUAL_UPLOAD: number;

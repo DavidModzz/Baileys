@@ -1,4 +1,4 @@
-import type { proto } from 'protococktail';
+import { proto } from 'protococktail';
 import type { LIDMappingStore } from '../Signal/lid-mapping.js';
 import type { ChatMutation, SignalKeyStore, WAMessage, WAMessageKey } from '../Types/index.js';
 import type { ILogger } from './logger.js';
@@ -96,7 +96,7 @@ export declare class MessageSecretStore {
      * Apply an app state mutation that deletes messages on WhatsApp: delete for
      * me, clear chat and delete chat. Other mutations are ignored. Never throws
      */
-    applySyncAction({ syncAction, index }: ChatMutation): Promise<void>;
+    applySyncAction({ syncAction, index, operation }: ChatMutation): Promise<void>;
     private deleteQueuedChats;
     /** Record ids a message key may be stored under */
     private idsOf;

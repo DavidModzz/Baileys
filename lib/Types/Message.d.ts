@@ -6,7 +6,7 @@ import type { BinaryNode } from '../WABinary/index.js';
 import type { GroupMetadata } from './GroupMetadata.js';
 import type { InteractiveMessageOptions, ListOptions, NativeFlowResponseOptions, ReplyButtonsOptions, TemplateOptions } from './Interactive.js';
 import type { WAMessageAssociationType } from './MessageAssociation.js';
-import type { CacheStore } from './Socket.js';
+import type { CacheStore, HttpRequestOptions } from './Socket.js';
 export { proto as WAProto };
 export type { WAMessageAssociationType } from './MessageAssociation.js';
 /**
@@ -75,7 +75,7 @@ export declare enum WAMessageAddressingMode {
     PN = "pn",
     LID = "lid"
 }
-export type MessageWithContextInfo = 'imageMessage' | 'contactMessage' | 'locationMessage' | 'extendedTextMessage' | 'documentMessage' | 'audioMessage' | 'videoMessage' | 'call' | 'contactsArrayMessage' | 'liveLocationMessage' | 'templateMessage' | 'stickerMessage' | 'groupInviteMessage' | 'templateButtonReplyMessage' | 'productMessage' | 'listMessage' | 'orderMessage' | 'listResponseMessage' | 'buttonsMessage' | 'buttonsResponseMessage' | 'interactiveMessage' | 'interactiveResponseMessage' | 'pollCreationMessage' | 'requestPhoneNumberMessage' | 'messageHistoryBundle' | 'eventMessage' | 'newsletterAdminInviteMessage' | 'albumMessage' | 'stickerPackMessage' | 'pollResultSnapshotMessage' | 'messageHistoryNotice';
+export type MessageWithContextInfo = 'imageMessage' | 'contactMessage' | 'locationMessage' | 'extendedTextMessage' | 'documentMessage' | 'audioMessage' | 'videoMessage' | 'call' | 'contactsArrayMessage' | 'liveLocationMessage' | 'templateMessage' | 'stickerMessage' | 'groupInviteMessage' | 'templateButtonReplyMessage' | 'productMessage' | 'listMessage' | 'orderMessage' | 'listResponseMessage' | 'buttonsMessage' | 'buttonsResponseMessage' | 'interactiveMessage' | 'interactiveResponseMessage' | 'pollCreationMessage' | 'requestPhoneNumberMessage' | 'requestLocationMessage' | 'messageHistoryBundle' | 'eventMessage' | 'newsletterAdminInviteMessage' | 'albumMessage' | 'stickerPackMessage' | 'pollResultSnapshotMessage' | 'messageHistoryNotice';
 export type DownloadableMessage = {
     mediaKey?: Uint8Array | null;
     directPath?: string | null;
@@ -136,6 +136,33 @@ export type PollMessageOptions = {
     messageSecret?: Uint8Array;
     toAnnouncementGroup?: boolean;
 };
+export type PollAddOptionOptions = {
+    /** Key of the poll creation message the option is added to */
+    key: WAMessageKey;
+    optionName: string;
+    /** 32 byte poll message secret; looked up from the stored poll when omitted */
+    messageSecret?: Uint8Array;
+};
+export type PollVoteOptions = {
+    /** Key of the poll creation message */
+    key: WAMessageKey;
+    /**
+     * Names of the chosen options, exactly as in the poll. This replaces your earlier vote; an empty
+     * array removes it. Image poll options go by the `optionHash` bytes from the poll instead.
+     */
+    selectedOptions: (string | Uint8Array)[];
+    /** 32 byte poll message secret; looked up from the stored poll when omitted */
+    messageSecret?: Uint8Array;
+};
+export type EventResponseOptions = {
+    /** Key of the event message */
+    key: WAMessageKey;
+    response: 'going' | 'notGoing' | 'maybe';
+    /** People you bring along, for events with `extraGuestsAllowed` */
+    extraGuestCount?: number;
+    /** 32 byte event message secret; looked up from the stored event when omitted */
+    messageSecret?: Uint8Array;
+};
 export type EventMessageOptions = {
     name: string;
     description?: string;
@@ -146,6 +173,8 @@ export type EventMessageOptions = {
     isCancelled?: boolean;
     isScheduleCall?: boolean;
     extraGuestsAllowed?: boolean;
+    /** Remind guests this many seconds before the event starts */
+    reminderOffsetSec?: number;
     messageSecret?: Uint8Array<ArrayBufferLike>;
 };
 export type AlbumMessageOptions = {
@@ -159,6 +188,10 @@ type SharePhoneNumber = {
 };
 type RequestPhoneNumber = {
     requestPhoneNumber: boolean;
+};
+type RequestLocation = {
+    /** Ask the recipient to share their location */
+    requestLocation: boolean;
 };
 type AssociableMessage = {
     /** Link this message to a previously sent message by passing that message or its key. */
@@ -333,13 +366,28 @@ export type AnyRegularMessageContent = (({
     businessOwnerJid?: string;
     body?: string;
     footer?: string;
-} | SharePhoneNumber | RequestPhoneNumber) & ViewOnce & AssociableMessage;
+} | SharePhoneNumber | RequestPhoneNumber | RequestLocation) & ViewOnce & AssociableMessage;
 export type AnyMessageContent = AnyRegularMessageContent | ({
     forward: WAMessage;
     force?: boolean;
 } & AssociableMessage) | {
     /** Delete your message or anyone's message in a group (admin required) */
     delete: WAMessageKey;
+} | {
+    /** Add an option to an existing poll */
+    addPollOption: PollAddOptionOptions;
+} | {
+    /** Vote in a poll, change your vote or remove it */
+    pollVote: PollVoteOptions;
+} | {
+    /** Answer an event invitation */
+    eventResponse: EventResponseOptions;
+} | {
+    /** Keep a message in a chat with disappearing messages */
+    keep: WAMessageKey;
+} | {
+    /** Undo `keep`, so the message disappears again */
+    unkeep: WAMessageKey;
 } | {
     disappearingMessagesInChat: boolean | number;
 } | {
@@ -436,8 +484,8 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
     mediaUploadTimeoutMs?: number;
     /** jid list of participants for status@broadcast */
     statusJidList?: string[];
-    /** backgroundcolor for status */
-    backgroundColor?: string;
+    /** background color for a text or voice note status: `#RRGGBB`, `#AARRGGBB` or a number (`0xAARRGGBB`) */
+    backgroundColor?: string | number;
     /** font type for status */
     font?: number;
     /** if it is broadcast */
@@ -486,8 +534,8 @@ export type MediaGenerationOptions = {
     /** cache media so it does not have to be uploaded again */
     mediaCache?: CacheStore;
     mediaUploadTimeoutMs?: number;
-    options?: RequestInit;
-    backgroundColor?: string;
+    options?: HttpRequestOptions;
+    backgroundColor?: string | number;
     font?: number;
 };
 export type MessageContentGenerationOptions = MediaGenerationOptions & {

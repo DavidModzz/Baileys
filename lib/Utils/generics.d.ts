@@ -1,6 +1,6 @@
 import type Long from 'long';
 import { proto } from 'protococktail';
-import type { BaileysEventEmitter, BaileysEventMap, ConnectionState, CoreEventMap, WACallUpdateType, WAMessageKey, WAVersion } from '../Types/index.js';
+import type { BaileysEventEmitter, BaileysEventMap, ConnectionState, CoreEventMap, HttpRequestOptions, WACallUpdateType, WAMessageKey, WAVersion } from '../Types/index.js';
 import { type BinaryNode } from '../WABinary/index.js';
 export declare const BufferJSON: {
     replacer: (k: any, value: any) => any;
@@ -40,7 +40,7 @@ export declare const bindWaitForConnectionUpdate: (ev: Pick<BaileysEventEmitter<
  * utility that fetches latest baileys version from the master branch.
  * Use to ensure your WA connection is always on the latest version
  */
-export declare const fetchLatestBaileysVersion: (options?: RequestInit) => Promise<{
+export declare const fetchLatestBaileysVersion: (options?: HttpRequestOptions) => Promise<{
     version: WAVersion;
     isLatest: boolean;
     error?: undefined;
@@ -53,7 +53,7 @@ export declare const fetchLatestBaileysVersion: (options?: RequestInit) => Promi
  * A utility that fetches the latest web version of whatsapp.
  * Use to ensure your WA connection is always on the latest version
  */
-export declare const fetchLatestWaWebVersion: (options?: RequestInit) => Promise<{
+export declare const fetchLatestWaWebVersion: (options?: HttpRequestOptions) => Promise<{
     version: WAVersion;
     isLatest: boolean;
     error?: undefined;

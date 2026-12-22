@@ -1,3 +1,4 @@
+import { type Agent } from 'https';
 import type { WAMediaUploadFunction, WAUrlInfo } from '../Types/index.js';
 import type { ILogger } from './logger.js';
 /**
@@ -15,6 +16,8 @@ export type URLGenerationOptions = {
         proxyUrl?: string;
         /** undici dispatcher (for example a ProxyAgent). The address is checked before each request, not when the dispatcher connects. */
         dispatcher?: RequestInit['dispatcher'];
+        /** Node http(s) Agent (for example an HttpsProxyAgent), checked the same way as `dispatcher` */
+        agent?: Agent;
         /** refuse thumbnail images larger than this many bytes */
         maxContentLength?: number;
         headers?: HeadersInit;
