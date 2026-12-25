@@ -1,6 +1,6 @@
 import NodeCache from '@cacheable/node-cache';
 import { Boom } from '@hapi/boom';
-import type { LRUCache } from 'lru-cache';
+import { LRUCache } from 'lru-cache';
 import { proto } from 'protococktail';
 import type { AnyMessageContent, CacheStore, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SendGroupHistoryOptions, SendGroupHistoryResult, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
 import { type MediaDownloadOptions, MessageRetryManager } from '../Utils/index.js';
@@ -18,7 +18,7 @@ export type PendingNewsletterAck = {
 };
 export declare const newsletterAckKey: (jid: string, id: string) => string;
 export declare const messageAckKey: (jid: string, id: string) => string;
-export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>) => {
+export declare const makeMessagesSocket: (config: SocketConfig, pendingMessageAcks?: Map<string, PendingNewsletterAck>, newsletterServerIds?: LRUCache<string, string>, sentMessageRecipients?: LRUCache<string, Set<string>>) => {
     userDevicesCache: import("../index.js").PossiblyExtendedCacheStore | NodeCache<FullJid[]>;
     devicesMutex: {
         mutex<T>(code: () => Promise<T> | T): Promise<T>;
